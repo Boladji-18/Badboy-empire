@@ -50,7 +50,7 @@ exports.handler = async (event) => {
     if (res.status === 429) return reply(200, { status: "unknown", reason: "rate_limited" });
     const data = await res.json().catch(() => ({}));
     const status = mapStatus(data.status ?? (data.banned === true ? "banned" : data.banned === false ? "alive" : ""));
-    return reply(200, { status, global: data.global || null });
+    return reply(200, { status, reason: data.reason || null, global: data.global || null });
   } catch (e) {
     return reply(200, { status: "unknown", reason: e.name === "AbortError" ? "timeout" : "network" });
   } finally {

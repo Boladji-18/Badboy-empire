@@ -6,7 +6,7 @@
 /* ---------------- CONFIG : à modifier ---------------- */
 const CONFIG = {
   // Numéro WhatsApp de Ghost, format international SANS "+" (ex : 22997000000)
-  ghostWhatsApp: "22945084212",
+  ghostWhatsApp: "2290145084212",
   // Endpoint de vérification (fonction Netlify incluse). Ne pas changer sauf backend perso.
   apiEndpoint: "/.netlify/functions/check",
   // Délai max d'une vérification (ms)
@@ -116,6 +116,7 @@ function normalizeSingle(raw, dial) {
   if (d.startsWith("00")) return d.slice(2);
   d = d.replace(/\D/g, "");
   if (d.startsWith(dial) && d.length > dial.length + 6) return d; // déjà avec indicatif
+  if (dial === "229" && d.length === 8) d = "01" + d; // Bénin : ancien format 8 chiffres → 01 + 8 chiffres
   if (d.startsWith("0") && !["229", "225", "228", "39"].includes(dial)) d = d.slice(1); // 0 national (ex : FR 06…)
   return dial + d;
 }
@@ -201,13 +202,17 @@ function renderResult(digits, status, reason) {
     actions = `<button class="btn" data-act="retry">🔁 Réessayer</button>`;
   }
 
-  const reasonTxt = status === "unknown" && reason
+  const reasonTxt = status === "banned" && reason === "not_registered"
+    ? `<p class="micro">Ce numéro n'est pas actif sur WhatsApp : banni, supprimé ou jamais inscrit.</p>`
+    : status === "unknown" && reason
     ? `<p class="micro">${{
         no_backend: "Le serveur de jugement n'est pas encore relié (voir README).",
         timeout: "Le serveur a mis trop de temps à répondre.",
         network: "Connexion perdue avec le serveur.",
         rate_limited: "WhatsApp freine les requêtes, patiente un peu.",
         invalid: "Ce numéro ne ressemble pas à un numéro valide.",
+        server_offline: "Le serveur de jugement n'est pas connecté à WhatsApp pour le moment.",
+        unauthorized: "Clé du serveur incorrecte (BAN_API_KEY ≠ API_KEY).",
       }[reason] || ""}</p>` : "";
 
   r.innerHTML = `
